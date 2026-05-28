@@ -21,8 +21,11 @@ git rev-parse --git-dir >/dev/null 2>&1 || git init -q
 git add -A
 git diff --cached --quiet || git -c user.name="loot-bot" -c user.email="loot@localhost" commit -qm "Deploy loot bot"
 
-echo "→ Creating private repo '$REPO_NAME' and pushing… (.env stays local, it's gitignored)"
-gh repo create "$REPO_NAME" --private --source=. --push
+# Public repo => unlimited free GitHub Actions minutes (private is capped at 2000/mo,
+# which a 15-min cron exceeds). Nothing sensitive is committed: the token lives in an
+# encrypted Actions secret, and .env / seen.db are gitignored.
+echo "→ Creating PUBLIC repo '$REPO_NAME' and pushing… (token stays a secret, .env is gitignored)"
+gh repo create "$REPO_NAME" --public --source=. --push
 
 echo "→ Setting Actions secrets…"
 gh secret set BOT_TOKEN  --body "$BOT_TOKEN"

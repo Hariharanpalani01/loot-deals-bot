@@ -67,17 +67,46 @@ def _scan(res: dict, key: str, chat_type: str):
     return None
 
 
+def _conflict(res: dict) -> bool:
+    if not res.get("ok") and res.get("error_code") == 409:
+        print("\n  ⚠️  Another bot instance is already running and eating the updates.")
+        print("      Stop it (Ctrl+C in the terminal running the bot), then run setup again.")
+        return True
+    return False
+
+
+def _manual_channel(token: str) -> str:
+    print("  Enter it manually — public channel = @username, private channel = numeric -100… id:")
+    while True:
+        raw = ask("  Channel @username or numeric id: ")
+        if not raw:
+            continue
+        candidates = [raw]
+        if not raw.startswith("@") and not raw.lstrip("-").isdigit():
+            candidates.append("@" + raw)
+        for cand in candidates:
+            res = api(token, "getChat", chat_id=cand)
+            if res.get("ok"):
+                chat = res["result"]
+                print(f"  ✅ Verified: {chat.get('title')} (id {chat['id']})\n")
+                return cand
+        print("  ❌ Telegram can't find that chat. Make sure the bot is an ADMIN there, then retry.\n")
+
+
 def detect_channel(token: str, botname: str) -> str:
     print(
         "STEP 2 — Connect your channel\n"
         "  1. Create a Telegram channel (New Channel)\n"
-        f"  2. Add @{botname} as an ADMINISTRATOR of the channel\n"
+        f"  2. Add @{botname} as an ADMINISTRATOR (with 'Post Messages' on)\n"
         "  3. Post any message in the channel (e.g. 'hi')\n"
     )
     ask("Press Enter once you've done all three… ")
     print("  Looking for your channel", end="", flush=True)
     for _ in range(10):
-        post = _scan(api(token, "getUpdates", _http_timeout=10), "channel_post", "channel")
+        res = api(token, "getUpdates", _http_timeout=10)
+        if _conflict(res):
+            break
+        post = _scan(res, "channel_post", "channel")
         if post:
             chat = post["chat"]
             print(f"\n  ✅ Found channel: {chat.get('title')} (id {chat['id']})\n")
@@ -85,7 +114,7 @@ def detect_channel(token: str, botname: str) -> str:
         print(".", end="", flush=True)
         time.sleep(2)
     print("\n  ⚠️  Couldn't auto-detect the channel (is the bot an admin? did you post a message?)")
-    return ask("  Enter the channel @username or numeric id manually: ")
+    return _manual_channel(token)
 
 
 def detect_admin(token: str, botname: str) -> str:
@@ -96,7 +125,10 @@ def detect_admin(token: str, botname: str) -> str:
     ask("Press Enter once you've sent /start to the bot… ")
     print("  Looking for your account", end="", flush=True)
     for _ in range(10):
-        msg = _scan(api(token, "getUpdates", _http_timeout=10), "message", "private")
+        res = api(token, "getUpdates", _http_timeout=10)
+        if _conflict(res):
+            break
+        msg = _scan(res, "message", "private")
         if msg:
             user = msg["from"]
             print(f"\n  ✅ Admin: {user.get('first_name', '')} (id {user['id']})\n")
@@ -118,7 +150,7 @@ def write_env(token: str, channel: str, admin: str) -> None:
     print("  ✅ Saved settings to .env\n")
 
 
-def send_test(token: str, channel: str) -> None:
+def send_test(token: str, channel: str) -> bool:
     res = api(
         token,
         "sendMessage",
@@ -128,8 +160,9 @@ def send_test(token: str, channel: str) -> None:
     )
     if res.get("ok"):
         print("  ✅ Sent a test message — check your channel in Telegram!\n")
-    else:
-        print(f"  ⚠️  Test message failed: {res.get('description')}\n")
+        return True
+    print(f"  ⚠️  Couldn't post to the channel: {res.get('description')}\n")
+    return False
 
 
 def main() -> int:
@@ -138,10 +171,13 @@ def main() -> int:
     print("=" * 56)
     token, botname = get_token()
     _drain(token)
-    channel = detect_channel(token, botname)
+    while True:
+        channel = detect_channel(token, botname)
+        if send_test(token, channel):
+            break
+        print("  Let's re-check the channel and try again.\n")
     admin = detect_admin(token, botname)
     write_env(token, channel, admin)
-    send_test(token, channel)
     print("🎉 Setup complete!  Start the bot any time with:  bash run.sh")
     return 0
 
