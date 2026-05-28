@@ -1,0 +1,4 @@
+# Extra dependency for the always-on bot (interactive /filters commands + JobQueue).
+# Install alongside requirements.txt:  pip install -r requirements.txt -r requirements-bot.txt
+-r requirements.txt
+python-telegram-bot[job-queue]>=21.6

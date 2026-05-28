@@ -1,0 +1,5 @@
+# Core pipeline (feed fetch + classify + filter + Telegram send).
+# Enough to run the one-shot poller used by the free GitHub Actions cron deploy.
+feedparser>=6.0.11
+requests>=2.31.0
+python-dotenv>=1.0.1

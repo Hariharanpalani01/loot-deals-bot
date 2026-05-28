@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -sSL -A 'Mozilla/5.0 \\(Macintosh; Intel Mac OS X 10_15_7\\) AppleWebKit/537.36 \\(KHTML, like Gecko\\) Chrome/124.0 Safari/537.36' -m 25 https://www.dealsmagnet.com/feed/)",
+      "Bash(awk '/<item>/{f=1} f{print} /<\\\\/item>/{if\\(f\\){exit}}')",
+      "Bash(awk '/<item>/{c++} c==2,/<\\\\/item>/')",
+      "Bash(python3 -m venv .venv)",
+      "Bash(.venv/bin/pip install *)",
+      "Bash(.venv/bin/python -m lootbot.dryrun)",
+      "Bash(.venv/bin/python -c \"import lootbot.app; print\\('app.py imports OK — PTB handlers wired:', [h for h in lootbot.app.__dict__ if h.startswith\\('cmd_'\\)]\\)\")",
+      "Bash(chmod +x run.sh setup.sh deploy.sh)",
+      "Bash(bash -n run.sh)",
+      "Bash(bash -n setup.sh)",
+      "Bash(bash -n deploy.sh)",
+      "Bash(.venv/bin/python -m py_compile lootbot/setup.py)"
+    ]
+  }
+}

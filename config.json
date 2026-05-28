@@ -1,0 +1,11 @@
+{
+  "enabled_types": ["discount", "loot", "clearance", "price_mistake"],
+  "min_discount_pct": 50,
+  "loot_discount_pct": 60,
+  "categories": [],
+  "sites": [],
+  "include_keywords": [],
+  "exclude_keywords": [],
+  "max_per_run": 25,
+  "poll_minutes": 10
+}
